@@ -1,5 +1,5 @@
-export const SHARE_TEXT = 'Just learned this on smsai.fun @solmadesimple\nsolanamadesimple.com';
-export const SHARE_HINT = 'Image saved, attach it in X';
+export const SHARE_TEXT = 'Just learned this on smsai.fun @solmadesimple';
+export const OPEN_X_HINT = 'Paste the copied image into the post.';
 export const SHARE_INTENT_BASE = 'https://x.com/intent/post';
 export const SHARE_FILE_NAME = 'smsai-answer.png';
 
@@ -101,11 +101,6 @@ export function ellipsizeLines(lines, maxLines, maxWidth, measure) {
   return kept;
 }
 
-export function isMobileShareDevice({ userAgent = '', coarsePointer = false } = {}) {
-  if (coarsePointer) return true;
-  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Seeker/i.test(userAgent);
-}
-
 export function filesCanBeShared(canShare, file) {
   if (typeof canShare !== 'function' || !file) return false;
   try {
@@ -115,36 +110,23 @@ export function filesCanBeShared(canShare, file) {
   }
 }
 
-// Phone browsers and the Seeker webview share the PNG with the text when the
-// platform allows files. Otherwise the caller saves the image and opens X.
-export async function shareAnswerCard({
-  file,
-  text = SHARE_TEXT,
-  mobile = false,
-  canShareFiles = false,
-  share,
-  download,
-  copyImage,
-  openIntent,
-}) {
-  if (mobile && canShareFiles && typeof share === 'function') {
-    try {
-      await share({ files: [file], text });
-      return 'shared';
-    } catch (error) {
-      if (error?.name === 'AbortError') return 'cancelled';
-    }
-  }
-  if (typeof download === 'function') download(file);
-  if (typeof copyImage === 'function') {
-    try {
-      await copyImage(file);
-    } catch {
-      // Clipboard image write is optional. The download still happened.
-    }
-  }
-  if (typeof openIntent === 'function') openIntent();
-  return 'saved';
+export function canCopyImage(env = {}) {
+  const Item = env.ClipboardItem ?? globalThis.ClipboardItem;
+  const clipboard = env.clipboard ?? globalThis.navigator?.clipboard;
+  if (typeof Item !== 'function' || typeof clipboard?.write !== 'function') return false;
+  if (typeof Item.supports === 'function') return Item.supports('image/png') === true;
+  return true;
+}
+
+// Safari keeps the user gesture only when ClipboardItem receives a Promise.
+export function imageClipboardItem(blob, ClipboardItemImpl = globalThis.ClipboardItem) {
+  return new ClipboardItemImpl({
+    'image/png': Promise.resolve(blob),
+  });
+}
+
+export function shareFilesPayload(file, text = SHARE_TEXT) {
+  return { files: [file], text };
 }
 
 export function openShareIntent(href = shareIntentUrl()) {

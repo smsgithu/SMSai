@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
+  OPEN_X_HINT,
   SHARE_FILE_NAME,
-  SHARE_HINT,
   SHARE_TEXT,
+  canCopyImage,
   filesCanBeShared,
-  isMobileShareDevice,
+  imageClipboardItem,
   openShareIntent,
-  shareAnswerCard,
+  shareFilesPayload,
   shareIntentUrl,
 } from '../../shared/shareOnX.js';
 import { renderShareCard } from '../lib/shareCard.js';
@@ -19,7 +20,15 @@ function XIcon() {
   );
 }
 
-function downloadPng(file) {
+function CloseIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
+
+function saveImageFile(file) {
   const url = URL.createObjectURL(file);
   const link = document.createElement('a');
   link.href = url;
@@ -30,42 +39,135 @@ function downloadPng(file) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
-async function copyPng(file) {
-  if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') return;
-  const blob = file.type === 'image/png' ? file : new Blob([file], { type: 'image/png' });
-  await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+function SharePreview({ blob, canCopy, canShare, onClose }) {
+  const [copied, setCopied] = useState(false);
+  const [note, setNote] = useState('');
+  const [previewUrl, setPreviewUrl] = useState('');
+  const href = shareIntentUrl();
+
+  useEffect(() => {
+    const url = URL.createObjectURL(blob);
+    setPreviewUrl(url);
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const onKey = (event) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      URL.revokeObjectURL(url);
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [blob, onClose]);
+
+  function onCopy() {
+    const write = navigator.clipboard.write([imageClipboardItem(blob)]);
+    write.then(() => {
+      setCopied(true);
+      setNote('');
+    }).catch(() => {
+      setCopied(false);
+      setNote('Could not copy the image.');
+    });
+  }
+
+  function onShare() {
+    const file = new File([blob], SHARE_FILE_NAME, { type: 'image/png' });
+    const share = navigator.share(shareFilesPayload(file));
+    share.catch((error) => {
+      if (error?.name === 'AbortError') return;
+      setNote('Could not open the share sheet.');
+    });
+  }
+
+  function onOpenX(event) {
+    event.preventDefault();
+    setNote(OPEN_X_HINT);
+    openShareIntent(href);
+  }
+
+  function onSave() {
+    const file = new File([blob], SHARE_FILE_NAME, { type: 'image/png' });
+    saveImageFile(file);
+  }
+
+  return (
+    <div className="share-sheet-backdrop" onClick={onClose}>
+      <div
+        className="share-sheet"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="share-sheet-title"
+        data-testid="share-preview"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <div className="share-sheet-head">
+          <h2 id="share-sheet-title">Share on X</h2>
+          <button type="button" className="share-sheet-close" onClick={onClose} aria-label="Close" data-testid="share-close">
+            <CloseIcon />
+          </button>
+        </div>
+        {previewUrl ? (
+          <img className="share-sheet-card" src={previewUrl} alt="Preview of the answer card" />
+        ) : null}
+        <p className="share-sheet-label">Post text</p>
+        <p className="share-sheet-text" data-testid="share-post-text">{SHARE_TEXT}</p>
+        <div className="share-sheet-actions">
+          {canCopy ? (
+            <button type="button" className="share-sheet-primary" onClick={onCopy} data-testid="share-copy">
+              {copied ? 'Copied' : 'Copy image'}
+            </button>
+          ) : null}
+          {canShare ? (
+            <button type="button" className="share-sheet-primary" onClick={onShare} data-testid="share-native">
+              Share
+            </button>
+          ) : null}
+          <a
+            href={href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="share-sheet-secondary"
+            onClick={onOpenX}
+            data-testid="share-open-x"
+          >
+            Open X
+          </a>
+          <button type="button" className="share-sheet-quiet" onClick={onSave} data-testid="share-save">
+            Save image
+          </button>
+        </div>
+        <p className="share-sheet-hint" role="status" data-testid="share-note">
+          {note || OPEN_X_HINT}
+        </p>
+      </div>
+    </div>
+  );
 }
 
 export default function ShareOnX({ answer }) {
-  const [hint, setHint] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [preview, setPreview] = useState(null);
   const href = shareIntentUrl();
+  const closePreview = useCallback(() => setPreview(null), []);
 
   async function onClick(event) {
     event.preventDefault();
     if (busy) return;
     setBusy(true);
-    setHint('');
+    setError('');
     try {
       const blob = await renderShareCard(answer);
       const file = new File([blob], SHARE_FILE_NAME, { type: 'image/png' });
-      const mobile = isMobileShareDevice({
-        userAgent: navigator.userAgent || '',
-        coarsePointer: window.matchMedia?.('(pointer: coarse)')?.matches === true,
+      setPreview({
+        blob,
+        canCopy: canCopyImage(),
+        canShare: filesCanBeShared(navigator.canShare?.bind(navigator), file),
       });
-      const result = await shareAnswerCard({
-        file,
-        text: SHARE_TEXT,
-        mobile,
-        canShareFiles: filesCanBeShared(navigator.canShare?.bind(navigator), file),
-        share: (data) => navigator.share(data),
-        download: downloadPng,
-        copyImage: copyPng,
-        openIntent: () => openShareIntent(href),
-      });
-      if (result === 'saved') setHint(SHARE_HINT);
     } catch {
-      openShareIntent(href);
+      setError('Could not prepare the image. Try again.');
     } finally {
       setBusy(false);
     }
@@ -85,10 +187,16 @@ export default function ShareOnX({ answer }) {
         <XIcon />
         Share on X
       </a>
-      {hint ? (
-        <span className="share-on-x-hint" role="status" data-testid="share-on-x-hint">
-          {hint}
-        </span>
+      {error ? (
+        <span className="share-on-x-hint" role="status">{error}</span>
+      ) : null}
+      {preview ? (
+        <SharePreview
+          blob={preview.blob}
+          canCopy={preview.canCopy}
+          canShare={preview.canShare}
+          onClose={closePreview}
+        />
       ) : null}
     </span>
   );

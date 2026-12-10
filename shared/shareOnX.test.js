@@ -3,28 +3,31 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   CARD_CHAR_LIMIT,
-  SHARE_HINT,
+  OPEN_X_HINT,
   SHARE_INTENT_BASE,
   SHARE_TEXT,
+  canCopyImage,
   cardAnswerText,
   ellipsizeLines,
   filesCanBeShared,
-  isMobileShareDevice,
+  imageClipboardItem,
   openShareIntent,
   plainAnswerSnippet,
-  shareAnswerCard,
+  shareFilesPayload,
   shareIntentUrl,
   wrapText,
 } from './shareOnX.js';
 
 test('the post text is the short credit line and nothing else', () => {
-  assert.equal(SHARE_TEXT, 'Just learned this on smsai.fun @solmadesimple\nsolanamadesimple.com');
+  assert.equal(SHARE_TEXT, 'Just learned this on smsai.fun @solmadesimple');
+  assert.equal(SHARE_TEXT.includes('solanamadesimple.com'), false);
+  assert.equal(SHARE_TEXT.includes('\n'), false);
   assert.equal(SHARE_TEXT.includes('#'), false);
   assert.equal(SHARE_TEXT.includes('@smsonx'), false);
   assert.equal(SHARE_TEXT.includes('\u2014'), false);
   assert.equal(SHARE_TEXT.includes('\u2013'), false);
-  assert.equal(SHARE_HINT, 'Image saved, attach it in X');
-  assert.equal(SHARE_HINT.includes('\u2014'), false);
+  assert.equal(OPEN_X_HINT, 'Paste the copied image into the post.');
+  assert.equal(OPEN_X_HINT.includes('\u2014'), false);
 });
 
 test('intent URL round-trips that exact text and adds no hashtag', () => {
@@ -36,7 +39,8 @@ test('intent URL round-trips that exact text and adds no hashtag', () => {
   assert.equal(url.searchParams.get('hashtags'), null);
   assert.match(href, /^https:\/\/x\.com\/intent\/post\?text=/);
   assert.equal(href.includes('+'), false);
-  assert.match(href, /%0A/);
+  assert.equal(href.includes('%0A'), false);
+  assert.equal(href.includes('solanamadesimple.com'), false);
   const decoded = decodeURIComponent(href.slice(href.indexOf('?text=') + 6));
   assert.equal(decoded, SHARE_TEXT);
   assert.equal(shareIntentUrl('ignored answer'), href);
@@ -66,76 +70,29 @@ test('wrapped lines gain an ellipsis only when they overflow the card', () => {
   assert.ok(trimmed[1].endsWith('...'));
 });
 
-test('mobile file share sends the png and the credit text', async () => {
+test('clipboard copy passes a Promise so the gesture stays intact', async () => {
+  const blob = new Blob(['png'], { type: 'image/png' });
+  class FakeItem {
+    constructor(items) { this.items = items; }
+  }
+  const item = imageClipboardItem(blob, FakeItem);
+  assert.ok(item.items['image/png'] instanceof Promise);
+  assert.equal(await item.items['image/png'], blob);
+});
+
+test('copy and file share buttons follow what the browser supports', () => {
+  class Item {}
+  Item.supports = (type) => type === 'image/png';
+  assert.equal(canCopyImage({ ClipboardItem: Item, clipboard: { write() {} } }), true);
+  Item.supports = () => false;
+  assert.equal(canCopyImage({ ClipboardItem: Item, clipboard: { write() {} } }), false);
+  assert.equal(canCopyImage({ ClipboardItem: undefined, clipboard: { write() {} } }), false);
+
   const file = { name: 'smsai-answer.png', type: 'image/png' };
-  let shared = null;
-  const result = await shareAnswerCard({
-    file,
-    mobile: true,
-    canShareFiles: true,
-    share: async (data) => { shared = data; },
-    download: () => { throw new Error('should not download'); },
-    openIntent: () => { throw new Error('should not open X'); },
-  });
-  assert.equal(result, 'shared');
-  assert.equal(shared.text, SHARE_TEXT);
-  assert.deepEqual(shared.files, [file]);
-});
-
-test('cancelling the share sheet does not download the image', async () => {
-  let downloaded = false;
-  const error = new Error('dismissed');
-  error.name = 'AbortError';
-  const result = await shareAnswerCard({
-    file: { name: 'smsai-answer.png' },
-    mobile: true,
-    canShareFiles: true,
-    share: async () => { throw error; },
-    download: () => { downloaded = true; },
-    openIntent: () => { downloaded = true; },
-  });
-  assert.equal(result, 'cancelled');
-  assert.equal(downloaded, false);
-});
-
-test('desktop and blocked webviews save the image and open the intent', async () => {
-  const file = { name: 'smsai-answer.png' };
-  const calls = [];
-  const result = await shareAnswerCard({
-    file,
-    mobile: false,
-    canShareFiles: true,
-    share: async () => { throw new Error('desktop should not share files'); },
-    download: (value) => calls.push(['download', value]),
-    copyImage: async () => { throw new Error('clipboard blocked'); },
-    openIntent: () => calls.push(['intent']),
-  });
-  assert.equal(result, 'saved');
-  assert.deepEqual(calls, [['download', file], ['intent']]);
-
-  calls.length = 0;
-  const blocked = new Error('not allowed');
-  blocked.name = 'NotAllowedError';
-  const seeker = await shareAnswerCard({
-    file,
-    mobile: true,
-    canShareFiles: true,
-    share: async () => { throw blocked; },
-    download: (value) => calls.push(['download', value]),
-    copyImage: async (value) => calls.push(['copy', value]),
-    openIntent: () => calls.push(['intent']),
-  });
-  assert.equal(seeker, 'saved');
-  assert.deepEqual(calls, [['download', file], ['copy', file], ['intent']]);
-});
-
-test('Seeker and coarse pointers count as mobile share devices', () => {
-  assert.equal(isMobileShareDevice({ userAgent: 'Mozilla/5.0 (Linux; Android 14; Seeker) AppleWebKit/537.36' }), true);
-  assert.equal(isMobileShareDevice({ coarsePointer: true, userAgent: 'desktop' }), true);
-  assert.equal(isMobileShareDevice({ userAgent: 'Mozilla/5.0 (Macintosh; Intel Mac OS X)' }), false);
-  assert.equal(filesCanBeShared(() => true, { name: 'a.png' }), true);
-  assert.equal(filesCanBeShared(() => { throw new Error('no files'); }, { name: 'a.png' }), false);
-  assert.equal(filesCanBeShared(undefined, { name: 'a.png' }), false);
+  assert.equal(filesCanBeShared(() => true, file), true);
+  assert.equal(filesCanBeShared(() => { throw new Error('no files'); }, file), false);
+  assert.equal(filesCanBeShared(undefined, file), false);
+  assert.deepEqual(shareFilesPayload(file), { files: [file], text: SHARE_TEXT });
 });
 
 test('a blocked popup follows the intent link in place', () => {
@@ -186,9 +143,16 @@ test('share copy has no em dash and does not mention rewards', () => {
     assert.equal(source.includes('\u2013'), false);
   }
   assert.match(component, /Share on X/);
-  assert.match(component, /SHARE_HINT/);
+  assert.match(component, /Copy image/);
+  assert.match(component, /Save image/);
+  assert.match(component, /Open X/);
+  assert.match(component, /imageClipboardItem/);
+  assert.match(component, /OPEN_X_HINT/);
+  assert.equal(component.includes('solanamadesimple.com'), false);
+  assert.match(card, /solanamadesimple.com/);
   assert.equal(/\bXP\b/.test(component), false);
   assert.equal(/leaderboard/i.test(component), false);
   assert.equal(/hashtag/i.test(component), false);
   assert.equal(card.includes('@smsonx'), false);
+  assert.match(css, /min-height:\s*44px/);
 });
