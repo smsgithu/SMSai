@@ -92,6 +92,26 @@ body {
   outline-offset: 2px;
 }
 
+.share-on-x-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+
+.share-on-x[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.share-on-x-hint {
+  max-width: 100%;
+  color: #8c8c8c;
+  font-family: Inter, sans-serif;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
 @media (pointer: coarse) {
   .share-on-x {
     min-height: 2.75rem;

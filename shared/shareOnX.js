@@ -1,24 +1,15 @@
-import twitterText from 'twitter-text';
-
-// X's published counter (twitter-text). URLs and bare domains count as 23,
-// the t.co length, instead of their real length. Other characters use X's
-// weights: most letters are 1, emoji and CJK are 2.
-export const SHARE_LIMIT = 280;
-export const SHARE_ELLIPSIS = '...';
-export const SHARE_FOOTER =
-  '\n\nLearned this from SMSai, the AI guide to Solana by @solmadesimple and @smsonx. Try it free: smsai.fun\nsolanamadesimple.com';
+export const SHARE_TEXT = 'Just learned this on smsai.fun @solmadesimple\nsolanamadesimple.com';
+export const SHARE_HINT = 'Image saved, attach it in X';
 export const SHARE_INTENT_BASE = 'https://x.com/intent/post';
+export const SHARE_FILE_NAME = 'smsai-answer.png';
 
-const URL_WEIGHT = 23;
-const LIGHT_RANGES = [
-  [0, 4351],
-  [8192, 8205],
-  [8208, 8223],
-  [8242, 8247],
-];
+export const CARD_WIDTH = 1200;
+export const CARD_HEIGHT = 675;
+export const CARD_SCALE = 2;
+export const CARD_CHAR_LIMIT = 320;
 
-export function xWeightedLength(text) {
-  return twitterText.parseTweet(String(text ?? '')).weightedLength;
+export function shareIntentUrl() {
+  return `${SHARE_INTENT_BASE}?text=${encodeURIComponent(SHARE_TEXT)}`;
 }
 
 function normalize(text) {
@@ -35,7 +26,7 @@ function stripEmphasis(text) {
     .replace(/~~([^~]+)~~/g, '$1');
 }
 
-// Visible answer text only: markdown markers gone, whitespace collapsed to spaces.
+// Visible answer text: markdown markers gone, whitespace collapsed.
 export function plainAnswerSnippet(markdown) {
   let text = normalize(markdown).replace(/\r\n/g, '\n');
   text = text.replace(/```[^\n]*\n([\s\S]*?)```/g, '$1');
@@ -52,115 +43,129 @@ export function plainAnswerSnippet(markdown) {
   text = text.replace(/^\s*[-*+]\s+/gm, '');
   text = text.replace(/^\s*\d+[.)]\s+/gm, '');
   text = text.replace(/<\/?[a-z][^>]*>/gi, '');
+  text = text.replace(/\s*\u2014\s*/g, ', ').replace(/\s*\u2013\s*/g, '-');
   return text.replace(/\s+/g, ' ').trim();
 }
 
-function isLightCodeUnit(code) {
-  return LIGHT_RANGES.some(([start, end]) => code >= start && code <= end);
+export function cardAnswerText(markdown) {
+  const plain = plainAnswerSnippet(markdown);
+  if (plain.length <= CARD_CHAR_LIMIT) return plain;
+  const cut = plain.slice(0, CARD_CHAR_LIMIT);
+  const space = cut.lastIndexOf(' ');
+  const base = (space > CARD_CHAR_LIMIT * 0.55 ? cut.slice(0, space) : cut)
+    .replace(/[\s.,;:]+$/u, '');
+  return `${base}...`;
 }
 
-function dropLastGrapheme(value) {
-  if (!value) return '';
-  if (typeof Intl !== 'undefined' && Intl.Segmenter) {
-    const parts = [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(value)];
-    if (parts.length <= 1) return '';
-    return value.slice(0, parts[parts.length - 1].index);
-  }
-  const chars = [...value];
-  chars.pop();
-  return chars.join('');
-}
+export function wrapText(text, maxWidth, measure) {
+  const words = String(text || '').split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = '';
 
-function softenCut(snippet, end) {
-  const hard = snippet.slice(0, end).replace(/\s+$/u, '');
-  const space = hard.lastIndexOf(' ');
-  if (space > 24 && space >= hard.length - 48) {
-    return hard.slice(0, space).replace(/\s+$/u, '');
-  }
-  const last = hard.charCodeAt(hard.length - 1);
-  if (last >= 0xd800 && last <= 0xdbff) return hard.slice(0, -1);
-  return hard;
-}
-
-// Longest prefix whose X length fits in `budget`. Complete URLs stay intact
-// when they fit. A final measured shrink in buildSharePost covers the cases
-// where cutting a token changes whether X treats it as a link.
-function fitSnippet(snippet, budget) {
-  if (budget <= 0 || !snippet) return '';
-  if (xWeightedLength(snippet) <= budget) return snippet;
-
-  const urls = twitterText.extractUrlsWithIndices(snippet);
-  let urlCursor = 0;
-  let weight = 0;
-  let end = 0;
-
-  for (let index = 0; index < snippet.length;) {
-    const url = urls[urlCursor];
-    if (url && url.indices[0] === index) {
-      if (weight + URL_WEIGHT > budget) break;
-      weight += URL_WEIGHT;
-      index = url.indices[1];
-      end = index;
-      urlCursor += 1;
-      continue;
+  const piecesOf = (word) => {
+    if (measure(word) <= maxWidth) return [word];
+    const pieces = [];
+    let chunk = '';
+    for (const char of word) {
+      const next = chunk + char;
+      if (measure(next) <= maxWidth) chunk = next;
+      else {
+        if (chunk) pieces.push(chunk);
+        chunk = char;
+      }
     }
-    if (url && url.indices[0] < index) urlCursor += 1;
+    if (chunk) pieces.push(chunk);
+    return pieces;
+  };
 
-    const code = snippet.charCodeAt(index);
-    const pair = code >= 0xd800 && code <= 0xdbff && index + 1 < snippet.length;
-    const step = pair ? 2 : 1;
-    const charWeight = isLightCodeUnit(code) ? 1 : 2;
-    if (weight + charWeight > budget) break;
-    weight += charWeight;
-    index += step;
-    end = index;
+  for (const word of words) {
+    for (const piece of piecesOf(word)) {
+      const next = line ? `${line} ${piece}` : piece;
+      if (!line || measure(next) <= maxWidth) line = next;
+      else {
+        lines.push(line);
+        line = piece;
+      }
+    }
   }
-
-  return softenCut(snippet, end);
+  if (line) lines.push(line);
+  return lines;
 }
 
-export function buildSharePost(answer) {
-  const snippet = plainAnswerSnippet(answer);
-  const intact = `${snippet}${SHARE_FOOTER}`;
-  if (xWeightedLength(intact) <= SHARE_LIMIT) return intact;
+export function ellipsizeLines(lines, maxLines, maxWidth, measure) {
+  if (lines.length <= maxLines) return lines;
+  const kept = lines.slice(0, maxLines);
+  let last = kept[maxLines - 1].replace(/[\s.,;:]+$/u, '');
+  while (last && measure(`${last}...`) > maxWidth) last = [...last].slice(0, -1).join('');
+  kept[maxLines - 1] = `${last}...`;
+  return kept;
+}
 
-  const room = SHARE_LIMIT - xWeightedLength(`${SHARE_ELLIPSIS}${SHARE_FOOTER}`);
-  let cut = fitSnippet(snippet, room);
-  let post = `${cut}${SHARE_ELLIPSIS}${SHARE_FOOTER}`;
-  while (cut && xWeightedLength(post) > SHARE_LIMIT) {
-    cut = dropLastGrapheme(cut).replace(/\s+$/u, '');
-    post = `${cut}${SHARE_ELLIPSIS}${SHARE_FOOTER}`;
+export function isMobileShareDevice({ userAgent = '', coarsePointer = false } = {}) {
+  if (coarsePointer) return true;
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Seeker/i.test(userAgent);
+}
+
+export function filesCanBeShared(canShare, file) {
+  if (typeof canShare !== 'function' || !file) return false;
+  try {
+    return canShare({ files: [file] }) === true;
+  } catch {
+    return false;
   }
-  return post;
 }
 
-export function shareIntentUrl(answer) {
-  return `${SHARE_INTENT_BASE}?text=${encodeURIComponent(buildSharePost(answer))}`;
+// Phone browsers and the Seeker webview share the PNG with the text when the
+// platform allows files. Otherwise the caller saves the image and opens X.
+export async function shareAnswerCard({
+  file,
+  text = SHARE_TEXT,
+  mobile = false,
+  canShareFiles = false,
+  share,
+  download,
+  copyImage,
+  openIntent,
+}) {
+  if (mobile && canShareFiles && typeof share === 'function') {
+    try {
+      await share({ files: [file], text });
+      return 'shared';
+    } catch (error) {
+      if (error?.name === 'AbortError') return 'cancelled';
+    }
+  }
+  if (typeof download === 'function') download(file);
+  if (typeof copyImage === 'function') {
+    try {
+      await copyImage(file);
+    } catch {
+      // Clipboard image write is optional. The download still happened.
+    }
+  }
+  if (typeof openIntent === 'function') openIntent();
+  return 'saved';
 }
 
-// New tab when the browser allows it. Solana Seeker and other dApp webviews
-// often block window.open. The anchor href is the fallback, opened in place.
-export function openShareLink(event) {
-  const anchor = event.currentTarget;
-  const href = anchor?.href;
+export function openShareIntent(href = shareIntentUrl()) {
   const canOpen = typeof window !== 'undefined' && typeof window.open === 'function';
-  if (!canOpen || !href) {
-    if (anchor) anchor.target = '_self';
-    return;
+  if (!canOpen) {
+    if (typeof window !== 'undefined' && window.location?.assign) window.location.assign(href);
+    return 'link';
   }
   try {
     const popup = window.open(href, '_blank');
     if (popup) {
-      event.preventDefault();
       try {
         popup.opener = null;
       } catch {
         // Some webviews expose a window that rejects opener writes.
       }
-      return;
+      return 'popup';
     }
   } catch {
-    // window.open threw. Let the real link navigate.
+    // window.open threw. Follow the link in this view.
   }
-  anchor.target = '_self';
+  if (window.location?.assign) window.location.assign(href);
+  return 'link';
 }
