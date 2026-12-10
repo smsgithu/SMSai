@@ -50,3 +50,216 @@ body {
   overflow-wrap: break-word;
   word-break: normal;
 }
+
+/* Small brand outline under an assistant answer. Coarse pointers get a taller tap target for phone browsers and the Seeker dApp webview. */
+.share-on-x {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  box-sizing: border-box;
+  min-height: 1.75rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(#0b0b0b, #0b0b0b) padding-box,
+    linear-gradient(135deg, #9945ff, #14f195) border-box;
+  color: rgba(255, 255, 255, 0.72);
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.share-on-x svg {
+  width: 0.7rem;
+  height: 0.7rem;
+  flex-shrink: 0;
+}
+
+.share-on-x:hover,
+.share-on-x:focus-visible {
+  color: #ffffff;
+  background:
+    linear-gradient(#161616, #161616) padding-box,
+    linear-gradient(135deg, #9945ff, #14f195) border-box;
+}
+
+.share-on-x:focus-visible {
+  outline: 2px solid #9945ff;
+  outline-offset: 2px;
+}
+
+.share-on-x-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+
+.share-on-x[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.share-on-x-hint {
+  max-width: 100%;
+  color: #8c8c8c;
+  font-family: Inter, sans-serif;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+@media (pointer: coarse) {
+  .share-on-x {
+    min-height: 2.75rem;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+}
+
+.share-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.share-sheet {
+  box-sizing: border-box;
+  width: min(100%, 28rem);
+  max-height: min(92vh, 760px);
+  overflow: auto;
+  padding: 16px 16px 20px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 20px;
+  background: #161616;
+  color: #ffffff;
+}
+
+.share-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.share-sheet-head h2 {
+  margin: 0;
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.share-sheet-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  background: transparent;
+  color: #ffffff;
+}
+
+.share-sheet-close svg {
+  width: 18px;
+  height: 18px;
+}
+
+.share-sheet-card {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+  background: #0b0b0b;
+}
+
+.share-sheet-label {
+  margin: 12px 0 4px;
+  color: #8c8c8c;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.share-sheet-text {
+  margin: 0 0 14px;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.share-sheet-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.share-sheet-primary,
+.share-sheet-secondary,
+.share-sheet-quiet {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.share-sheet-primary {
+  border: 0;
+  background: linear-gradient(135deg, #9945ff, #14f195);
+  color: #0b0b0b;
+}
+
+.share-sheet-secondary {
+  border: 1px solid transparent;
+  background:
+    linear-gradient(#161616, #161616) padding-box,
+    linear-gradient(135deg, #9945ff, #14f195) border-box;
+  color: #ffffff;
+}
+
+.share-sheet-quiet {
+  border: 0;
+  background: transparent;
+  color: #8c8c8c;
+}
+
+.share-sheet-hint {
+  margin: 10px 0 0;
+  color: #8c8c8c;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.share-sheet-primary:focus-visible,
+.share-sheet-secondary:focus-visible,
+.share-sheet-quiet:focus-visible,
+.share-sheet-close:focus-visible {
+  outline: 2px solid #9945ff;
+  outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .share-sheet-backdrop {
+    align-items: center;
+  }
+}
