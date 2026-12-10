@@ -15,6 +15,7 @@ import { FREE_QUESTION_LIMIT, WELCOME_MESSAGE, shortenAddress } from '../shared/
 import { authHeaders, clearSession, rememberSession } from './lib/api.js';
 import { signWalletMessage } from './lib/sign.js';
 import ChatUserIdentity from './components/ChatUserIdentity.jsx';
+import ShareOnX from './components/ShareOnX.jsx';
 import { HomeBasePill, SolanaSchoolPill } from './components/BrandPills.jsx';
 import HelpModal from './components/HelpModal.jsx';
 import InfoModal from './components/InfoModal.jsx';
@@ -751,7 +752,10 @@ function App() {
                         {message.content}
                       </ReactMarkdown>
                     </div>
-                    <p className="text-[10px] text-[#8C8C8C] mt-1 px-1 font-mono">{formatTime(message.timestamp)}</p>
+                    <div className="mt-1 px-1 flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <p className="text-[10px] text-[#8C8C8C] font-mono">{formatTime(message.timestamp)}</p>
+                      {message.role === 'assistant' && <ShareOnX answer={message.content} />}
+                    </div>
                   </div>
                 </div>
                 {message.role === 'user' && !walletConnected && (

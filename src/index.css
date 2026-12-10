@@ -50,3 +50,52 @@ body {
   overflow-wrap: break-word;
   word-break: normal;
 }
+
+/* Small brand outline under an assistant answer. Coarse pointers get a taller tap target for phone browsers and the Seeker dApp webview. */
+.share-on-x {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  box-sizing: border-box;
+  min-height: 1.75rem;
+  padding: 0.2rem 0.55rem;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background:
+    linear-gradient(#0b0b0b, #0b0b0b) padding-box,
+    linear-gradient(135deg, #9945ff, #14f195) border-box;
+  color: rgba(255, 255, 255, 0.72);
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.share-on-x svg {
+  width: 0.7rem;
+  height: 0.7rem;
+  flex-shrink: 0;
+}
+
+.share-on-x:hover,
+.share-on-x:focus-visible {
+  color: #ffffff;
+  background:
+    linear-gradient(#161616, #161616) padding-box,
+    linear-gradient(135deg, #9945ff, #14f195) border-box;
+}
+
+.share-on-x:focus-visible {
+  outline: 2px solid #9945ff;
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .share-on-x {
+    min-height: 2.75rem;
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+}
