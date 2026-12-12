@@ -3,16 +3,20 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   CARD_CHAR_LIMIT,
+  CARD_QUESTION_LIMIT,
   OPEN_X_HINT,
   SHARE_INTENT_BASE,
   SHARE_TEXT,
   canCopyImage,
+  cardAnswerBlocks,
   cardAnswerText,
+  cardQuestionText,
   ellipsizeLines,
   filesCanBeShared,
   imageClipboardItem,
   openShareIntent,
   plainAnswerSnippet,
+  readableAnswerText,
   shareFilesPayload,
   shareIntentUrl,
   wrapText,
@@ -132,6 +136,96 @@ test('a successful popup does not navigate the page', () => {
   assert.equal(popup.opener, null);
   assert.deepEqual(opened, { href: 'https://x.com/intent/post?text=hi', target: '_blank' });
   assert.deepEqual(assigned, []);
+});
+
+test('the share card keeps a question header and the shape of the answer', () => {
+  assert.equal(CARD_CHAR_LIMIT >= 800, true);
+  assert.equal(CARD_QUESTION_LIMIT >= 120, true);
+  assert.equal(cardQuestionText(''), '');
+  assert.equal(cardQuestionText(undefined), '');
+  assert.equal(cardQuestionText('  How do wallets work? '), 'How do wallets work?');
+  assert.equal(cardQuestionText('Fees are low \u2014 really low.'), 'Fees are low, really low.');
+
+  const longQuestion = `Why does ${'Solana '.repeat(80)}stay fast?`;
+  const shortQuestion = cardQuestionText(longQuestion);
+  assert.equal(shortQuestion.endsWith('...'), true);
+  assert.equal(shortQuestion.length <= CARD_QUESTION_LIMIT + 3, true);
+  assert.equal(shortQuestion.includes('\n'), false);
+  assert.equal(shortQuestion.includes('\u2014'), false);
+  assert.equal(shortQuestion.includes('\u2013'), false);
+
+  const answer = [
+    'A **wallet** holds keys, not coins.',
+    '',
+    'Keep these habits:',
+    '',
+    '- Write the seed phrase on paper',
+    '- Never share it in a chat',
+    '',
+    '1. Saga shipped first',
+    '2. Seeker came next',
+  ].join('\n');
+  const readable = readableAnswerText(answer);
+  assert.equal(readable, [
+    'A wallet holds keys, not coins.',
+    '',
+    'Keep these habits:',
+    '',
+    '• Write the seed phrase on paper',
+    '• Never share it in a chat',
+    '',
+    '1. Saga shipped first',
+    '2. Seeker came next',
+  ].join('\n'));
+  assert.equal(cardAnswerText(answer), readable);
+  assert.equal(cardAnswerText(answer).includes('\n'), true);
+  assert.notEqual(cardAnswerText(answer), plainAnswerSnippet(answer));
+  assert.deepEqual(cardAnswerBlocks(answer), [
+    { type: 'paragraph', text: 'A wallet holds keys, not coins.' },
+    { type: 'paragraph', text: 'Keep these habits:' },
+    { type: 'bullet', text: '• Write the seed phrase on paper' },
+    { type: 'bullet', text: '• Never share it in a chat' },
+    { type: 'bullet', text: '1. Saga shipped first' },
+    { type: 'bullet', text: '2. Seeker came next' },
+  ]);
+  assert.equal(readableAnswerText('Low fees \u2014 and an en\u2013dash.'), 'Low fees, and an en-dash.');
+  assert.deepEqual(cardAnswerBlocks(''), []);
+});
+
+test('chat text can be selected, copied, and the header shrinks in a chat', () => {
+  const app = readFileSync(new URL('../src/App.jsx', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/index.css', import.meta.url), 'utf8');
+  const copy = readFileSync(new URL('../src/components/CopyAnswer.jsx', import.meta.url), 'utf8');
+  const component = readFileSync(new URL('../src/components/ShareOnX.jsx', import.meta.url), 'utf8');
+  const card = readFileSync(new URL('../src/lib/shareCard.js', import.meta.url), 'utf8');
+
+  assert.match(app, /const chatActive = messages\.length > 1/);
+  assert.match(app, /data-chat-active=\{chatActive \? 'true' : 'false'\}/);
+  assert.match(app, /header-compact-bar/);
+  assert.match(app, /id="visit-count"/);
+  assert.match(app, /SolanaSchoolPill/);
+  assert.match(app, /HomeBasePill/);
+  assert.match(app, /className="chat-message/);
+  assert.match(app, /<CopyAnswer text=\{message\.content\} \/>/);
+  assert.match(app, /question=\{precedingQuestion\(messages, index\)\}/);
+
+  assert.match(copy, /'Copy'/);
+  assert.match(copy, /'Copied'/);
+  assert.match(copy, /writeText/);
+  assert.match(copy, /readableAnswerText/);
+  assert.equal(copy.includes('\u2014'), false);
+  assert.equal(copy.includes('\u2013'), false);
+
+  assert.match(css, /user-select:\s*text/);
+  assert.match(css, /-webkit-user-select:\s*text/);
+  assert.match(css, /\.copy-answer/);
+  assert.match(css, /min-height:\s*44px/);
+
+  assert.match(component, /renderShareCard\(answer, question\)/);
+  assert.match(card, /cardQuestionText/);
+  assert.match(card, /cardAnswerBlocks/);
+  assert.equal(card.includes('\u2014'), false);
+  assert.equal(card.includes('\u2013'), false);
 });
 
 test('share copy has no em dash and does not mention rewards', () => {

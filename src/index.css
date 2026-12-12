@@ -263,3 +263,179 @@ body {
     align-items: center;
   }
 }
+
+/* Single-row bar once a chat is open. The landing header stays full. */
+.header-compact-bar {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.5rem;
+  box-sizing: border-box;
+  height: 48px;
+  min-width: 0;
+}
+
+.header-compact-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.25rem;
+  margin-left: auto;
+  min-width: 0;
+}
+
+.header-compact-mark {
+  display: none;
+  height: 34px;
+  width: auto;
+  background: transparent;
+}
+
+.header-compact-btn,
+.header-compact-wallet,
+.header-compact-connect {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: 36px;
+  border-radius: 0.75rem;
+  font-family: Inter, sans-serif;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.header-compact-btn {
+  gap: 0.35rem;
+  min-width: 36px;
+  padding: 0 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: transparent;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.header-compact-btn-accent {
+  border-color: rgba(153, 69, 255, 0.45);
+  color: #9945ff;
+}
+
+.header-compact-wallet {
+  justify-content: flex-start;
+  gap: 0.35rem;
+  max-width: 7.25rem;
+  min-width: 0;
+  flex-shrink: 1;
+  padding: 0 0.65rem;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 999px;
+  background: transparent;
+  color: #ffffff;
+}
+
+.header-compact-wallet span {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.header-compact-connect {
+  gap: 0.35rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #9945ff, #14f195);
+  color: #0b0b0b;
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-weight: 600;
+}
+
+.header-compact-btn:focus-visible,
+.header-compact-wallet:focus-visible,
+.header-compact-connect:focus-visible {
+  outline: 2px solid #9945ff;
+  outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .header-compact-bar {
+    height: 56px;
+  }
+
+  .header-compact-actions {
+    gap: 0.5rem;
+  }
+
+  .header-compact-mark {
+    display: block;
+  }
+
+  .header-compact-wallet {
+    max-width: 16rem;
+    flex-shrink: 0;
+  }
+}
+
+/* Chat bubbles stay selectable in desktop browsers and the Seeker webview. */
+.chat-message,
+.chat-message * {
+  -webkit-user-select: text !important;
+  -webkit-touch-callout: default !important;
+  user-select: text !important;
+}
+
+.chat-message {
+  cursor: text;
+}
+
+.chat-message::selection,
+.chat-message *::selection {
+  background: rgba(153, 69, 255, 0.45);
+  color: inherit;
+}
+
+.copy-answer {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 4.5rem;
+  min-height: 1.75rem;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.62);
+  font-family: "Space Grotesk", Inter, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.copy-answer:hover,
+.copy-answer:focus-visible {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.32);
+}
+
+.copy-answer[data-copied="true"] {
+  color: #14f195;
+  border-color: rgba(20, 241, 149, 0.5);
+}
+
+.copy-answer:focus-visible {
+  outline: 2px solid #9945ff;
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .copy-answer {
+    min-height: 44px;
+    padding-left: 0.9rem;
+    padding-right: 0.9rem;
+  }
+}

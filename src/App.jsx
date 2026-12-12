@@ -15,6 +15,7 @@ import { FREE_QUESTION_LIMIT, WELCOME_MESSAGE, shortenAddress } from '../shared/
 import { authHeaders, clearSession, rememberSession } from './lib/api.js';
 import { signWalletMessage } from './lib/sign.js';
 import ChatUserIdentity from './components/ChatUserIdentity.jsx';
+import CopyAnswer from './components/CopyAnswer.jsx';
 import ShareOnX from './components/ShareOnX.jsx';
 import { HomeBasePill, SolanaSchoolPill } from './components/BrandPills.jsx';
 import HelpModal from './components/HelpModal.jsx';
@@ -63,6 +64,78 @@ const SOCIAL_LINKS = [
 const welcomeMessage = () => ({ role: 'assistant', content: WELCOME_MESSAGE, timestamp: new Date() });
 const formatTime = (date) => new Date(date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
 const haptic = (duration = 10) => { if (navigator.vibrate) navigator.vibrate(duration); };
+
+function compactWalletLabel(name, address) {
+  const label = (name || shortenAddress(address) || '').trim();
+  if (label.length <= 11) return label;
+  return `${label.slice(0, 8)}...`;
+}
+
+function precedingQuestion(list, index) {
+  for (let cursor = index - 1; cursor >= 0; cursor -= 1) {
+    if (list[cursor]?.role === 'user' && list[cursor].content) return list[cursor].content;
+  }
+  return '';
+}
+
+function WalletButton({
+  compact,
+  menuRef,
+  walletConnected,
+  walletAddress,
+  displayName,
+  userXP,
+  questionCount,
+  menuOpen,
+  onToggleMenu,
+  onEditProfile,
+  onDisconnect,
+  onConnect,
+}) {
+  const connectedClass = compact
+    ? 'header-compact-wallet'
+    : 'border border-white/10 rounded-full px-3 py-1.5 flex items-center gap-2';
+  const connectClass = compact
+    ? 'header-compact-connect'
+    : 'bg-gradient-to-r from-[#9945FF] to-[#14F195] text-[#0B0B0B] font-semibold rounded-full px-4 py-2 text-sm flex items-center gap-2';
+
+  return (
+    <div ref={menuRef} className="relative shrink-0">
+      {walletConnected ? (
+        <>
+          <button type="button" onClick={onToggleMenu} className={connectedClass}>
+            {compact ? (
+              <span>{compactWalletLabel(displayName, walletAddress)}</span>
+            ) : (
+              <span className="text-left">
+                <span className="block text-xs text-white">{displayName || shortenAddress(walletAddress)}</span>
+                <span className="block text-[10px] text-[#8C8C8C]">{userXP} XP · {questionCount} questions</span>
+              </span>
+            )}
+            <ChevronDown className="w-3.5 h-3.5 text-[#8C8C8C] shrink-0" />
+          </button>
+          {menuOpen && (
+            <div className="absolute right-0 top-full mt-2 bg-[#161616] border border-white/10 rounded-xl min-w-44 z-30 overflow-hidden">
+              {compact && (
+                <p className="px-4 py-2 text-[11px] text-[#8C8C8C] border-b border-white/10 whitespace-nowrap">{userXP} XP · {questionCount} questions</p>
+              )}
+              <button type="button" onClick={onEditProfile} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 flex items-center gap-2">
+                <User className="w-4 h-4" /> Profile
+              </button>
+              <button type="button" onClick={onDisconnect} className="w-full text-left px-4 py-2.5 text-sm text-red-300 hover:bg-white/5 flex items-center gap-2">
+                <LogOut className="w-4 h-4" /> Disconnect
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <button type="button" onClick={onConnect} className={connectClass}>
+          <Wallet className="w-4 h-4" /> Connect
+        </button>
+      )}
+    </div>
+  );
+}
 
 function App() {
   const [messages, setMessages] = useState([welcomeMessage()]);
@@ -493,6 +566,7 @@ function App() {
     setCurrentChatId(null);
     resetChat();
     setShowChatHistory(false);
+    setShowWalletMenu(false);
   };
 
   const saveProfile = async ({ displayName: nextName, avatarId: nextAvatar }) => {
@@ -522,6 +596,24 @@ function App() {
       : `${sessionCount.toLocaleString('en-US')} visits`;
 
   const gated = !walletConnected && questionCount >= FREE_QUESTION_LIMIT;
+  const chatActive = messages.length > 1;
+
+  const walletButton = (compact) => (
+    <WalletButton
+      compact={compact}
+      menuRef={walletMenuRef}
+      walletConnected={walletConnected}
+      walletAddress={walletAddress}
+      displayName={displayName}
+      userXP={userXP}
+      questionCount={questionCount}
+      menuOpen={showWalletMenu}
+      onToggleMenu={() => setShowWalletMenu((open) => !open)}
+      onEditProfile={() => { setShowWalletMenu(false); setProfileMode(displayName ? 'edit' : 'setup'); setProfileOpen(true); }}
+      onDisconnect={disconnectWallet}
+      onConnect={() => { haptic(); setShowWalletPrompt(true); }}
+    />
+  );
 
   return (
     <div className="min-h-screen flex flex-col bg-[#0B0B0B] text-white">
@@ -606,62 +698,67 @@ function App() {
         </div>
       )}
 
-      <header className="sticky top-0 z-20 border-b border-white/10 bg-[#0B0B0B]">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
-          <p id="visit-count" className="text-left text-xs sm:text-sm text-[#8C8C8C] tabular-nums">{visitLabel}</p>
-        </div>
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-4 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-x-6 gap-y-4 min-w-0">
-            <img src="/brand/logo-wordmark-white.png" alt="Solana Made Simple" className="wordmark" />
-            <div>
-              <p className="font-display font-bold text-white text-base sm:text-xl leading-none">SMSai</p>
-              <p className="text-[#8C8C8C] text-[11px] sm:text-sm mt-1">Your AI Guide to Solana</p>
+      <header
+        className="sticky top-0 z-20 border-b border-white/10 bg-[#0B0B0B]"
+        data-chat-active={chatActive ? 'true' : 'false'}
+      >
+        {chatActive ? (
+          <div className="header-compact-bar max-w-6xl mx-auto px-3 sm:px-6">
+            <div className="flex items-center gap-2.5 shrink-0 min-w-0">
+              <img src="/brand/logo-wordmark-white.png" alt="" className="header-compact-mark" />
+              <p className="font-display font-bold text-sm sm:text-base leading-none">SMSai</p>
             </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">
-            {walletConnected && (
-              <button type="button" onClick={() => { haptic(); setShowChatHistory(true); }} className="border border-white/10 rounded-xl p-2 text-[#8C8C8C]" aria-label="Chat history">
-                <MessageSquare className="w-4 h-4" />
-              </button>
-            )}
-            <button type="button" onClick={() => setShowInfo(true)} className="border border-white/10 rounded-xl px-3 py-2 text-xs text-white/80">About</button>
-            <button type="button" onClick={() => setShowHelp(true)} className="border border-white/10 rounded-xl px-3 py-2 text-xs text-white/80">Get Help</button>
-            <button type="button" onClick={() => { haptic(); setShowLeaderboard(true); loadLeaderboard(); }} className="border border-[#9945FF]/40 rounded-xl px-3 py-2 text-xs text-[#9945FF] flex items-center gap-1.5">
-              <Trophy className="w-3.5 h-3.5 text-[#14F195]" /> Leaderboard
-            </button>
-            <div ref={walletMenuRef} className="relative">
-              {walletConnected ? (
-                <>
-                  <button type="button" onClick={() => setShowWalletMenu((open) => !open)} className="border border-white/10 rounded-full px-3 py-1.5 flex items-center gap-2">
-                    <span className="text-left">
-                      <span className="block text-xs text-white">{displayName || shortenAddress(walletAddress)}</span>
-                      <span className="block text-[10px] text-[#8C8C8C]">{userXP} XP · {questionCount} questions</span>
-                    </span>
-                    <ChevronDown className="w-3.5 h-3.5 text-[#8C8C8C]" />
-                  </button>
-                  {showWalletMenu && (
-                    <div className="absolute right-0 top-full mt-2 bg-[#161616] border border-white/10 rounded-xl min-w-40 z-30 overflow-hidden">
-                      <button type="button" onClick={() => { setShowWalletMenu(false); setProfileMode(displayName ? 'edit' : 'setup'); setProfileOpen(true); }} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 flex items-center gap-2">
-                        <User className="w-4 h-4" /> Profile
-                      </button>
-                      <button type="button" onClick={disconnectWallet} className="w-full text-left px-4 py-2.5 text-sm text-red-300 hover:bg-white/5 flex items-center gap-2">
-                        <LogOut className="w-4 h-4" /> Disconnect
-                      </button>
-                    </div>
-                  )}
-                </>
-              ) : (
-                <button type="button" onClick={() => { haptic(); setShowWalletPrompt(true); }} className="bg-gradient-to-r from-[#9945FF] to-[#14F195] text-[#0B0B0B] font-semibold rounded-full px-4 py-2 text-sm flex items-center gap-2">
-                  <Wallet className="w-4 h-4" /> Connect
+            <div className="header-compact-actions">
+              {walletConnected && (
+                <button type="button" onClick={() => { haptic(); setShowChatHistory(true); }} className="header-compact-btn" aria-label="Chat history">
+                  <MessageSquare className="w-4 h-4" />
                 </button>
               )}
+              <button type="button" onClick={() => setShowInfo(true)} className="header-compact-btn">About</button>
+              <button type="button" onClick={() => setShowHelp(true)} className="header-compact-btn" aria-label="Get Help">
+                <span className="md:hidden">Help</span>
+                <span className="hidden md:inline">Get Help</span>
+              </button>
+              <button type="button" onClick={() => { haptic(); setShowLeaderboard(true); loadLeaderboard(); }} className="header-compact-btn header-compact-btn-accent" aria-label="Leaderboard">
+                <Trophy className="w-3.5 h-3.5 text-[#14F195] shrink-0" />
+                <span className="hidden md:inline">Leaderboard</span>
+              </button>
+              {walletButton(true)}
             </div>
           </div>
-        </div>
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-3 flex flex-wrap items-center justify-start sm:justify-end gap-2">
-          <SolanaSchoolPill />
-          <HomeBasePill />
-        </div>
+        ) : (
+          <>
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-4">
+              <p id="visit-count" className="text-left text-xs sm:text-sm text-[#8C8C8C] tabular-nums">{visitLabel}</p>
+            </div>
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-4 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-x-6 gap-y-4 min-w-0">
+                <img src="/brand/logo-wordmark-white.png" alt="Solana Made Simple" className="wordmark" />
+                <div>
+                  <p className="font-display font-bold text-white text-base sm:text-xl leading-none">SMSai</p>
+                  <p className="text-[#8C8C8C] text-[11px] sm:text-sm mt-1">Your AI Guide to Solana</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">
+                {walletConnected && (
+                  <button type="button" onClick={() => { haptic(); setShowChatHistory(true); }} className="border border-white/10 rounded-xl p-2 text-[#8C8C8C]" aria-label="Chat history">
+                    <MessageSquare className="w-4 h-4" />
+                  </button>
+                )}
+                <button type="button" onClick={() => setShowInfo(true)} className="border border-white/10 rounded-xl px-3 py-2 text-xs text-white/80">About</button>
+                <button type="button" onClick={() => setShowHelp(true)} className="border border-white/10 rounded-xl px-3 py-2 text-xs text-white/80">Get Help</button>
+                <button type="button" onClick={() => { haptic(); setShowLeaderboard(true); loadLeaderboard(); }} className="border border-[#9945FF]/40 rounded-xl px-3 py-2 text-xs text-[#9945FF] flex items-center gap-1.5">
+                  <Trophy className="w-3.5 h-3.5 text-[#14F195]" /> Leaderboard
+                </button>
+                {walletButton(false)}
+              </div>
+            </div>
+            <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-3 flex flex-wrap items-center justify-start sm:justify-end gap-2">
+              <SolanaSchoolPill />
+              <HomeBasePill />
+            </div>
+          </>
+        )}
         <div className="h-px bg-gradient-to-r from-[#9945FF] to-[#14F195]" />
       </header>
 
@@ -743,7 +840,8 @@ function App() {
                   )}
                   <div className={message.role === 'user' ? 'max-w-full' : undefined}>
                     <div
-                      className="rounded-2xl px-4 py-3 text-sm leading-relaxed"
+                      className="chat-message rounded-2xl px-4 py-3 text-sm leading-relaxed"
+                      data-testid="chat-message"
                       style={message.role === 'user'
                         ? { background: 'linear-gradient(135deg, #9945FF, #14F195)', color: '#0B0B0B' }
                         : { background: '#161616', border: '1px solid rgba(255,255,255,0.08)' }}
@@ -754,7 +852,12 @@ function App() {
                     </div>
                     <div className="mt-1 px-1 flex flex-wrap items-center gap-x-2 gap-y-1">
                       <p className="text-[10px] text-[#8C8C8C] font-mono">{formatTime(message.timestamp)}</p>
-                      {message.role === 'assistant' && <ShareOnX answer={message.content} />}
+                      {message.role === 'assistant' && (
+                        <>
+                          <CopyAnswer text={message.content} />
+                          <ShareOnX answer={message.content} question={precedingQuestion(messages, index)} />
+                        </>
+                      )}
                     </div>
                   </div>
                 </div>
