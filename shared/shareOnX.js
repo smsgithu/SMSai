@@ -6,7 +6,8 @@ export const SHARE_FILE_NAME = 'smsai-answer.png';
 export const CARD_WIDTH = 1200;
 export const CARD_HEIGHT = 675;
 export const CARD_SCALE = 2;
-export const CARD_CHAR_LIMIT = 320;
+export const CARD_CHAR_LIMIT = 960;
+export const CARD_QUESTION_LIMIT = 180;
 
 export function shareIntentUrl() {
   return `${SHARE_INTENT_BASE}?text=${encodeURIComponent(SHARE_TEXT)}`;
@@ -26,7 +27,21 @@ function stripEmphasis(text) {
     .replace(/~~([^~]+)~~/g, '$1');
 }
 
-// Visible answer text: markdown markers gone, whitespace collapsed.
+function trimToLimit(text, limit) {
+  const value = String(text || '').trim();
+  if (value.length <= limit) return value;
+  const cut = value.slice(0, limit);
+  const newline = cut.lastIndexOf('\n');
+  const space = cut.lastIndexOf(' ');
+  const breakAt = Math.max(newline, space);
+  const end = breakAt > limit * 0.55 ? breakAt : cut.length;
+  let base = cut.slice(0, end).replace(/[\s.,;:]+$/u, '');
+  base = base.replace(/(?:^|\n)(?:•\s*|\d+\.\s*)$/u, '').replace(/[\s.,;:]+$/u, '');
+  if (!base) return '...';
+  return `${base}...`;
+}
+
+// One line for compact UI. Markdown markers are gone and whitespace is collapsed.
 export function plainAnswerSnippet(markdown) {
   let text = normalize(markdown).replace(/\r\n/g, '\n');
   text = text.replace(/```[^\n]*\n([\s\S]*?)```/g, '$1');
@@ -47,14 +62,49 @@ export function plainAnswerSnippet(markdown) {
   return text.replace(/\s+/g, ' ').trim();
 }
 
+// Answer text for the clipboard and the share card. Paragraphs and list items stay.
+export function readableAnswerText(markdown) {
+  let text = normalize(markdown).replace(/\r\n/g, '\n');
+  text = text.replace(/```[^\n]*\n([\s\S]*?)```/g, (_, code) => `\n${String(code).trim()}\n`);
+  text = text.replace(/```([\s\S]*?)```/g, '$1');
+  text = text.replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1');
+  text = text.replace(/\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (_, label, url) => (
+    String(label).trim() ? label : url
+  ));
+  text = text.replace(/<((?:https?:\/\/)[^>\s]+)>/g, '$1');
+  text = text.replace(/`([^`]+)`/g, '$1');
+  text = text.replace(/\*\*\*([^*]+)\*\*\*/g, '$1');
+  text = stripEmphasis(text);
+  text = text.replace(/^[ \t]*(?:[-*_][ \t]*){3,}$/gm, '');
+  text = text.replace(/^#{1,6}[ \t]+/gm, '');
+  text = text.replace(/^>[ \t]?/gm, '');
+  text = text.replace(/^[ \t]*[-*+][ \t]+/gm, '• ');
+  text = text.replace(/^[ \t]*(\d+)[.)][ \t]+/gm, '$1. ');
+  text = text.replace(/<\/?[a-z][^>]*>/gi, '');
+  text = text.replace(/[ \t]*\u2014[ \t]*/g, ', ').replace(/[ \t]*\u2013[ \t]*/g, '-');
+  text = text.split('\n').map((line) => line.replace(/[ \t\f\v]+/g, ' ').trim()).join('\n');
+  return text.replace(/\n{3,}/g, '\n\n').trim();
+}
+
+export function cardQuestionText(question) {
+  return trimToLimit(plainAnswerSnippet(question), CARD_QUESTION_LIMIT);
+}
+
 export function cardAnswerText(markdown) {
-  const plain = plainAnswerSnippet(markdown);
-  if (plain.length <= CARD_CHAR_LIMIT) return plain;
-  const cut = plain.slice(0, CARD_CHAR_LIMIT);
-  const space = cut.lastIndexOf(' ');
-  const base = (space > CARD_CHAR_LIMIT * 0.55 ? cut.slice(0, space) : cut)
-    .replace(/[\s.,;:]+$/u, '');
-  return `${base}...`;
+  return trimToLimit(readableAnswerText(markdown), CARD_CHAR_LIMIT);
+}
+
+export function cardAnswerBlocks(markdown) {
+  const text = cardAnswerText(markdown);
+  if (!text) return [];
+  const blocks = [];
+  for (const chunk of text.split(/\n{2,}/)) {
+    for (const line of chunk.split('\n').map((item) => item.trim()).filter(Boolean)) {
+      const bullet = /^(?:•\s+|\d+\.\s+)/.test(line);
+      blocks.push({ type: bullet ? 'bullet' : 'paragraph', text: line });
+    }
+  }
+  return blocks;
 }
 
 export function wrapText(text, maxWidth, measure) {

@@ -146,7 +146,7 @@ function SharePreview({ blob, canCopy, canShare, onClose }) {
   );
 }
 
-export default function ShareOnX({ answer }) {
+export default function ShareOnX({ answer, question = '' }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [preview, setPreview] = useState(null);
@@ -159,7 +159,7 @@ export default function ShareOnX({ answer }) {
     setBusy(true);
     setError('');
     try {
-      const blob = await renderShareCard(answer);
+      const blob = await renderShareCard(answer, question);
       const file = new File([blob], SHARE_FILE_NAME, { type: 'image/png' });
       setPreview({
         blob,
