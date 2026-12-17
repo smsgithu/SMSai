@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { SOLANA_PURPLE, SOLANA_PURPLE_TEXT } from '../../shared/product.js';
+import { DISCORD_INVITE_URL, SOLANA_PURPLE, SOLANA_PURPLE_TEXT } from '../../shared/product.js';
 
 function read(path) {
   return readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -51,6 +51,25 @@ test('the booking link points at the active 30 minute call', () => {
   assert.doesNotMatch(app, /calendly\.com\/seanmsuvie\/30min/);
   assert.match(app, /Mondays and Thursdays, 7:00 to 8:30 AM Central Time/);
   assert.match(app, /Let's chat/);
+});
+
+test('Get Help and About link to the Solana Made Simple Discord', () => {
+  assert.equal(DISCORD_INVITE_URL, 'https://discord.gg/jMqsFFmzXu');
+  const product = read('../../shared/product.js');
+  assert.deepEqual(product.match(/https:\/\/discord\.gg\/[A-Za-z0-9]+/g), [DISCORD_INVITE_URL]);
+
+  const help = read('../../src/components/HelpModal.jsx');
+  const about = read('../../src/components/InfoModal.jsx');
+  const link = read('../../src/components/DiscordInviteLink.jsx');
+  assert.match(help, /DiscordInviteLink/);
+  assert.match(about, /Replies come from Solana Made Simple\./);
+  assert.match(about, /<DiscordInviteLink \/>/);
+  assert.match(link, /Join our Discord/);
+  assert.match(link, /href=\{DISCORD_INVITE_URL\}/);
+  assert.match(link, /target="_blank"/);
+  assert.match(link, /rel="noopener noreferrer"/);
+  assert.match(link, /linear-gradient\(135deg, #9945FF 0%, #14F195 100%\)/);
+  assert.doesNotMatch(`${help}\n${about}\n${link}`, /—|–/);
 });
 
 test('about copy is visitor facing and keeps the known product facts', () => {

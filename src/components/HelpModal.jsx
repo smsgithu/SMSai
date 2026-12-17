@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { HELP_TOPICS } from '../../shared/product.js';
+import DiscordInviteLink from './DiscordInviteLink.jsx';
 
 export default function HelpModal({ onClose, walletAddress }) {
   const [connected, setConnected] = useState(null);
@@ -72,6 +73,10 @@ export default function HelpModal({ onClose, walletAddress }) {
         <p className="text-sm text-white bg-[#9945FF]/15 border border-[#9945FF]/40 rounded-xl px-3 py-2 mb-4">
           Never share a seed phrase, private key, or password. Not in this form, and not with SMSai.
         </p>
+
+        <div className="mb-4">
+          <DiscordInviteLink />
+        </div>
 
         {connected === null && <p className="text-sm text-[#8C8C8C]">Checking whether help is connected...</p>}
 

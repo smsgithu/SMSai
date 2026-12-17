@@ -28,6 +28,8 @@ export const HELP_TOPICS = [
   'Something else',
 ];
 
+export const DISCORD_INVITE_URL = 'https://discord.gg/jMqsFFmzXu';
+
 export const LAUNCH_RESET_CONFIRM = 'ZERO_LEADERBOARD_KEEP_VISITS';
 export const LAUNCH_RESET_ID = 'phase1-xp';
 

@@ -1,3 +1,5 @@
+import DiscordInviteLink from './DiscordInviteLink.jsx';
+
 export default function InfoModal({ onClose, onHelp }) {
   return (
     <div className="fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center px-3 py-4" onClick={onClose}>
@@ -41,9 +43,12 @@ export default function InfoModal({ onClose, onHelp }) {
           <section>
             <h3 className="font-display text-white mb-1">Get help</h3>
             <p>Open Get Help, pick a topic, and describe what happened. Replies come from Solana Made Simple. Do not include a seed phrase, private key, or password.</p>
-            <button type="button" onClick={onHelp} className="mt-3 bg-gradient-to-r from-[#9945FF] to-[#14F195] text-[#0B0B0B] font-semibold rounded-xl px-4 py-2 text-sm">
-              Get Help
-            </button>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <DiscordInviteLink />
+              <button type="button" onClick={onHelp} className="bg-gradient-to-r from-[#9945FF] to-[#14F195] text-[#0B0B0B] font-semibold rounded-xl px-4 py-2 text-sm">
+                Get Help
+              </button>
+            </div>
           </section>
         </div>
 
