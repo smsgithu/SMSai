@@ -149,21 +149,39 @@ test('chat messages use the full display name and leave other initials alone', (
   assert.match(badge, /initialsFromName/);
 });
 
-test('solana school is closed and the home base is a live link', () => {
+test('brand pills link to solana school, gali, and the home base', () => {
   const pills = readFileSync(new URL('../../src/components/BrandPills.jsx', import.meta.url), 'utf8');
   const app = readFileSync(new URL('../../src/App.jsx', import.meta.url), 'utf8');
-  assert.match(pills, /aria-disabled="true"/);
-  assert.match(pills, /cursor-default/);
-  assert.match(pills, /Coming soon/);
+
+  assert.match(pills, /https:\/\/www\.skool\.com\/solana-school/);
+  assert.match(pills, /Join Solana School ↗/);
+  assert.doesNotMatch(pills, /Coming soon/);
+  assert.doesNotMatch(pills, /aria-disabled/);
+  assert.doesNotMatch(pills, /cursor-default/);
   assert.match(pills, /alt="Skool"/);
   assert.match(pills, /logo-skool\.png/);
+  assert.match(pills, /MINE \$ORE/);
+  assert.match(pills, /https:\/\/gali\.lol/);
   assert.match(pills, /https:\/\/solanamadesimple\.com/);
-  assert.match(pills, /noopener noreferrer/);
+  assert.match(pills, /Solana Made Simple/);
+  assert.match(pills, /target="_blank"/);
+  assert.match(pills, /rel="noopener noreferrer"/);
+  assert.match(pills, /hover:shadow-\[0_8px_20px_rgba\(153,69,255,0\.35\)\]/);
+  assert.match(pills, /focus-visible:outline/);
+  assert.doesNotMatch(pills, /<span/);
+
   assert.match(app, /SolanaSchoolPill/);
+  assert.match(app, /MineOrePill/);
   assert.match(app, /HomeBasePill/);
   assert.doesNotMatch(app, /HomePromos/);
+
+  const compactStart = app.indexOf('header-compact-bar');
+  const landingSplit = app.indexOf(') : (', compactStart);
+  assert.ok(compactStart > 0 && landingSplit > compactStart);
+  const compactHeader = app.slice(compactStart, landingSplit);
+  assert.equal(compactHeader.includes('Pill'), false);
+
   const joined = `${pills}\n${app}`;
-  assert.equal(joined.includes('sk' + 'ool.com'), false);
   assert.equal(joined.includes('Free to join'), false);
   assert.equal(joined.includes('solana-made-simple'), false);
   assert.doesNotMatch(pills, /window\.location|location\.href/);

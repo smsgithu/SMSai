@@ -17,7 +17,7 @@ import { signWalletMessage } from './lib/sign.js';
 import ChatUserIdentity from './components/ChatUserIdentity.jsx';
 import CopyAnswer from './components/CopyAnswer.jsx';
 import ShareOnX from './components/ShareOnX.jsx';
-import { HomeBasePill, SolanaSchoolPill } from './components/BrandPills.jsx';
+import { HomeBasePill, MineOrePill, SolanaSchoolPill } from './components/BrandPills.jsx';
 import HelpModal from './components/HelpModal.jsx';
 import InfoModal from './components/InfoModal.jsx';
 import LeaderboardModal from './components/LeaderboardModal.jsx';
@@ -64,6 +64,38 @@ const SOCIAL_LINKS = [
 const welcomeMessage = () => ({ role: 'assistant', content: WELCOME_MESSAGE, timestamp: new Date() });
 const formatTime = (date) => new Date(date).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
 const haptic = (duration = 10) => { if (navigator.vibrate) navigator.vibrate(duration); };
+
+function formatUsd(price) {
+  return `$${price.toFixed(2)}`;
+}
+
+function formatBtc(price) {
+  return `$${(price / 1000).toFixed(1)}k`;
+}
+
+function PriceQuote({ label, tone, quote, formatPrice }) {
+  const priceReady = Boolean(quote && Number.isFinite(quote.price) && quote.price > 0);
+  const changeReady = priceReady && Number.isFinite(quote.change);
+  return (
+    <div className="flex items-center gap-2">
+      <span className={`tracking-widest ${tone}`}>{label}</span>
+      {priceReady ? (
+        <>
+          <span className="tabular-nums">{formatPrice(quote.price)}</span>
+          {changeReady ? (
+            <span className={quote.change >= 0 ? 'text-[#14F195]' : 'text-red-400'}>
+              {quote.change >= 0 ? '+' : ''}{quote.change.toFixed(1)}%
+            </span>
+          ) : (
+            <span className="text-[#8C8C8C]">n/a</span>
+          )}
+        </>
+      ) : (
+        <span className="text-[#8C8C8C]">n/a</span>
+      )}
+    </div>
+  );
+}
 
 function compactWalletLabel(name, address) {
   const label = (name || shortenAddress(address) || '').trim();
@@ -144,6 +176,7 @@ function App() {
   const [solPrice, setSolPrice] = useState(null);
   const [btcPrice, setBtcPrice] = useState(null);
   const [orePrice, setOrePrice] = useState(null);
+  const [pricesSettled, setPricesSettled] = useState(false);
   const [sessionCount, setSessionCount] = useState(null);
   const [visitsUnavailable, setVisitsUnavailable] = useState(false);
   const [walletConnected, setWalletConnected] = useState(false);
@@ -346,21 +379,32 @@ function App() {
   }, [applyUser, loadChats]);
 
   useEffect(() => {
+    let cancelled = false;
     const fetchPrices = async () => {
       try {
-        // CoinGecko id "ore" is the official ORE mint from regolith-labs/ore:
-        // oreoU2P8bN6jkk3jbaiVxYnG1dCXcYxwhwyK9jSybcp
-        const cgData = await (await fetch('https://api.coingecko.com/api/v3/simple/price?ids=solana,bitcoin,ore&vs_currencies=usd&include_24hr_change=true')).json();
-        if (cgData.solana) setSolPrice({ price: cgData.solana.usd, change: cgData.solana.usd_24h_change });
-        if (cgData.bitcoin) setBtcPrice({ price: cgData.bitcoin.usd, change: cgData.bitcoin.usd_24h_change });
-        if (cgData.ore) setOrePrice({ price: cgData.ore.usd, change: cgData.ore.usd_24h_change });
+        const response = await fetch('/api/prices');
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Prices unavailable');
+        if (cancelled) return;
+        setSolPrice(data.sol || null);
+        setBtcPrice(data.btc || null);
+        setOrePrice(data.ore || null);
       } catch (error) {
         console.error('Failed to fetch prices:', error);
+        if (cancelled) return;
+        setSolPrice(null);
+        setBtcPrice(null);
+        setOrePrice(null);
+      } finally {
+        if (!cancelled) setPricesSettled(true);
       }
     };
     fetchPrices();
-    const interval = setInterval(fetchPrices, 300000);
-    return () => clearInterval(interval);
+    const interval = setInterval(fetchPrices, 60000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
   }, []);
 
   useEffect(() => {
@@ -756,34 +800,21 @@ function App() {
             <div className="max-w-6xl mx-auto px-4 sm:px-6 pb-3 flex flex-wrap items-center justify-start sm:justify-end gap-2">
               <SolanaSchoolPill />
               <HomeBasePill />
+              <MineOrePill />
             </div>
           </>
         )}
         <div className="h-px bg-gradient-to-r from-[#9945FF] to-[#14F195]" />
       </header>
 
-      <div className="border-b border-white/10 bg-[#0B0B0B] px-4 py-2">
+      <div data-price-ticker className="border-b border-white/10 bg-[#0B0B0B] px-4 py-2">
         <div className="max-w-6xl mx-auto flex flex-wrap justify-center items-center gap-x-5 gap-y-1 sm:gap-x-10 text-xs">
-          {solPrice && (
-            <div className="flex items-center gap-2">
-              <span className="tracking-widest text-[#9945FF]">SOL</span>
-              <span className="tabular-nums">${solPrice.price.toFixed(2)}</span>
-              <span className={solPrice.change >= 0 ? 'text-[#14F195]' : 'text-red-400'}>{solPrice.change >= 0 ? '+' : ''}{solPrice.change.toFixed(1)}%</span>
-            </div>
-          )}
-          {btcPrice && (
-            <div className="flex items-center gap-2">
-              <span className="tracking-widest text-[#f7931a]">BTC</span>
-              <span className="tabular-nums">${(btcPrice.price / 1000).toFixed(1)}k</span>
-              <span className={btcPrice.change >= 0 ? 'text-[#14F195]' : 'text-red-400'}>{btcPrice.change >= 0 ? '+' : ''}{btcPrice.change.toFixed(1)}%</span>
-            </div>
-          )}
-          {orePrice && (
-            <div className="flex items-center gap-2">
-              <span className="tracking-widest text-[#F5C542]">ORE</span>
-              <span className="tabular-nums">${orePrice.price.toFixed(2)}</span>
-              <span className={orePrice.change >= 0 ? 'text-[#14F195]' : 'text-red-400'}>{orePrice.change >= 0 ? '+' : ''}{orePrice.change.toFixed(1)}%</span>
-            </div>
+          {pricesSettled && (
+            <>
+              <PriceQuote label="SOL" tone="text-[#9945FF]" quote={solPrice} formatPrice={formatUsd} />
+              <PriceQuote label="BTC" tone="text-[#f7931a]" quote={btcPrice} formatPrice={formatBtc} />
+              <PriceQuote label="ORE" tone="text-[#F5C542]" quote={orePrice} formatPrice={formatUsd} />
+            </>
           )}
           <div className="hidden sm:block text-[#8C8C8C]">
             <span className="text-[#14F195] font-semibold">Free</span> · 5 questions · connect a wallet to keep asking
