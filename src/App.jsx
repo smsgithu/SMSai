@@ -58,7 +58,7 @@ const SOCIAL_LINKS = [
   { name: 'TikTok', url: 'https://www.tiktok.com/@smsontiktokk', Icon: TikTokIcon, label: 'TikTok' },
   { name: 'Instagram', url: 'https://www.instagram.com/smsoninstaa', Icon: Instagram, label: 'Insta' },
   { name: 'LinkedIn', url: 'https://www.linkedin.com/in/sean-suvie-77a35018b/', Icon: Linkedin, label: 'LinkedIn' },
-  { name: 'Book Call', url: 'https://calendly.com/seanmsuvie/30min', Icon: Calendar, label: "Let's chat" },
+  { name: 'Book Call', url: 'https://calendly.com/seanmsuvie/30-minute-call-with-sms', Icon: Calendar, label: "Let's chat", title: 'Mondays and Thursdays, 7:00 to 8:30 AM Central Time' },
 ];
 
 const welcomeMessage = () => ({ role: 'assistant', content: WELCOME_MESSAGE, timestamp: new Date() });
@@ -141,7 +141,7 @@ function WalletButton({
             ) : (
               <span className="text-left">
                 <span className="block text-xs text-white">{displayName || shortenAddress(walletAddress)}</span>
-                <span className="block text-[10px] text-[#8C8C8C]">{userXP} XP · {questionCount} questions</span>
+                <span className="block text-xs text-[#8C8C8C]">{userXP} XP · {questionCount} questions</span>
               </span>
             )}
             <ChevronDown className="w-3.5 h-3.5 text-[#8C8C8C] shrink-0" />
@@ -149,7 +149,7 @@ function WalletButton({
           {menuOpen && (
             <div className="absolute right-0 top-full mt-2 bg-[#161616] border border-white/10 rounded-xl min-w-44 z-30 overflow-hidden">
               {compact && (
-                <p className="px-4 py-2 text-[11px] text-[#8C8C8C] border-b border-white/10 whitespace-nowrap">{userXP} XP · {questionCount} questions</p>
+                <p className="px-4 py-2 text-xs text-[#8C8C8C] border-b border-white/10 whitespace-nowrap">{userXP} XP · {questionCount} questions</p>
               )}
               <button type="button" onClick={onEditProfile} className="w-full text-left px-4 py-2.5 text-sm hover:bg-white/5 flex items-center gap-2">
                 <User className="w-4 h-4" /> Profile
@@ -228,6 +228,39 @@ function App() {
       document.removeEventListener('click', handleClickOutside);
     };
   }, [showWalletMenu]);
+
+  useEffect(() => {
+    function onKey(event) {
+      if (event.key !== 'Escape') return;
+      if (showHelp) {
+        setShowHelp(false);
+        return;
+      }
+      if (showInfo) {
+        setShowInfo(false);
+        return;
+      }
+      if (showLeaderboard) {
+        setShowLeaderboard(false);
+        return;
+      }
+      if (profileOpen) {
+        setProfileOpen(false);
+        return;
+      }
+      if (showWalletPrompt) {
+        setShowWalletPrompt(false);
+        return;
+      }
+      if (showChatHistory) {
+        setShowChatHistory(false);
+        return;
+      }
+      if (showWalletMenu) setShowWalletMenu(false);
+    }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [showHelp, showInfo, showLeaderboard, profileOpen, showWalletPrompt, showChatHistory, showWalletMenu]);
 
   useEffect(() => {
     const { get, on } = getWallets();
@@ -749,7 +782,7 @@ function App() {
         {chatActive ? (
           <div className="header-compact-bar max-w-6xl mx-auto px-3 sm:px-6">
             <div className="flex items-center gap-2.5 shrink-0 min-w-0">
-              <img src="/brand/logo-wordmark-white.png" alt="" className="header-compact-mark" />
+              <img src="/brand/logo-wordmark-white.png" alt="" width="660" height="269" className="header-compact-mark" />
               <p className="font-display font-bold text-sm sm:text-base leading-none">SMSai</p>
             </div>
             <div className="header-compact-actions">
@@ -777,10 +810,10 @@ function App() {
             </div>
             <div className="max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-4 flex flex-wrap items-center justify-between gap-4">
               <div className="flex flex-wrap items-center gap-x-6 gap-y-4 min-w-0">
-                <img src="/brand/logo-wordmark-white.png" alt="Solana Made Simple" className="wordmark" />
+                <img src="/brand/logo-wordmark-white.png" alt="SMSai" width="660" height="269" className="wordmark" />
                 <div>
-                  <p className="font-display font-bold text-white text-base sm:text-xl leading-none">SMSai</p>
-                  <p className="text-[#8C8C8C] text-[11px] sm:text-sm mt-1">Your AI Guide to Solana</p>
+                  <h1 className="font-display font-bold text-white text-base sm:text-xl leading-none">SMSai</h1>
+                  <p className="text-[#8C8C8C] text-xs sm:text-sm mt-1">Your AI Guide to Solana</p>
                 </div>
               </div>
               <div className="flex flex-wrap items-center justify-end gap-2 ml-auto">
@@ -791,7 +824,7 @@ function App() {
                 )}
                 <button type="button" onClick={() => setShowInfo(true)} className="border border-white/10 rounded-xl px-3 py-2 text-xs text-white/80">About</button>
                 <button type="button" onClick={() => setShowHelp(true)} className="border border-white/10 rounded-xl px-3 py-2 text-xs text-white/80">Get Help</button>
-                <button type="button" onClick={() => { haptic(); setShowLeaderboard(true); loadLeaderboard(); }} className="border border-[#9945FF]/40 rounded-xl px-3 py-2 text-xs text-[#9945FF] flex items-center gap-1.5">
+                <button type="button" onClick={() => { haptic(); setShowLeaderboard(true); loadLeaderboard(); }} className="border border-[#9945FF]/40 rounded-xl px-3 py-2 text-xs text-brand-purple flex items-center gap-1.5">
                   <Trophy className="w-3.5 h-3.5 text-[#14F195]" /> Leaderboard
                 </button>
                 {walletButton(false)}
@@ -811,7 +844,7 @@ function App() {
         <div className="max-w-6xl mx-auto flex flex-wrap justify-center items-center gap-x-5 gap-y-1 sm:gap-x-10 text-xs">
           {pricesSettled && (
             <>
-              <PriceQuote label="SOL" tone="text-[#9945FF]" quote={solPrice} formatPrice={formatUsd} />
+              <PriceQuote label="SOL" tone="text-brand-purple" quote={solPrice} formatPrice={formatUsd} />
               <PriceQuote label="BTC" tone="text-[#f7931a]" quote={btcPrice} formatPrice={formatBtc} />
               <PriceQuote label="ORE" tone="text-[#F5C542]" quote={orePrice} formatPrice={formatUsd} />
             </>
@@ -822,23 +855,31 @@ function App() {
         </div>
       </div>
 
-      <div className="px-4 py-2 flex flex-wrap justify-center gap-4 text-[#8C8C8C]">
+      <div className="px-3 py-1 sm:px-4 sm:py-2 flex flex-wrap justify-center gap-x-1 gap-y-0 sm:gap-4">
         {SOCIAL_LINKS.map((link) => (
-          <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[11px] hover:text-white">
-            <link.Icon className="w-3.5 h-3.5" /> {link.label}
+          <a
+            key={link.url}
+            href={link.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="social-link"
+            title={link.title}
+            aria-label={link.title ? `${link.label}. ${link.title}` : undefined}
+          >
+            <link.Icon className="w-4 h-4" /> {link.label}
           </a>
         ))}
       </div>
 
       <main className="flex-1 px-3 sm:px-4 pt-2 pb-36">
         <div className="max-w-2xl mx-auto">
-          <div className="sm:hidden mb-4 text-center text-[11px] text-[#8C8C8C]">
+          <div className="sm:hidden mb-4 text-center text-xs text-[#8C8C8C]">
             <span className="text-[#14F195] font-semibold">Free</span> · 5 questions · connect a wallet to keep asking
           </div>
 
           {messages.length === 1 && (
             <div className="mb-6">
-              <p className="text-[10px] sm:text-xs text-[#8C8C8C] mb-3 text-center tracking-widest uppercase">Quick start</p>
+              <p className="text-xs text-[#8C8C8C] mb-3 text-center tracking-widest uppercase">Quick start</p>
               <div className="grid grid-cols-2 gap-2 sm:gap-3">
                 {quickStartQuestions.map((question) => (
                   <button
@@ -850,7 +891,7 @@ function App() {
                     <span className="w-6 h-6 rounded-lg bg-[#9945FF] text-[#0B0B0B] flex items-center justify-center shrink-0">
                       {question.icon === 'wallet' ? <Wallet className="w-3 h-3" /> : <Sparkles className="w-3 h-3" />}
                     </span>
-                    <span className="text-[11px] sm:text-sm text-white/80">{question.text}</span>
+                    <span className="text-xs sm:text-sm text-white/80">{question.text}</span>
                   </button>
                 ))}
               </div>
@@ -877,12 +918,12 @@ function App() {
                         ? { background: 'linear-gradient(135deg, #9945FF, #14F195)', color: '#0B0B0B' }
                         : { background: '#161616', border: '1px solid rgba(255,255,255,0.08)' }}
                     >
-                      <ReactMarkdown className={`prose prose-sm max-w-none [&>p]:mb-2 [&>p:last-child]:mb-0 ${message.role === 'user' ? 'prose-invert [&_strong]:text-black [&_a]:text-black' : 'prose-invert [&_a]:text-[#14F195] [&_code]:text-[#14F195]'}`}>
+                      <ReactMarkdown className={`chat-markdown ${message.role === 'user' ? 'chat-markdown-user' : 'chat-markdown-assistant'}`}>
                         {message.content}
                       </ReactMarkdown>
                     </div>
                     <div className="mt-1 px-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <p className="text-[10px] text-[#8C8C8C] font-mono">{formatTime(message.timestamp)}</p>
+                      <p className="text-xs text-[#8C8C8C] font-mono">{formatTime(message.timestamp)}</p>
                       {message.role === 'assistant' && (
                         <>
                           <CopyAnswer text={message.content} />
@@ -911,7 +952,7 @@ function App() {
       <div className="fixed bottom-0 left-0 right-0 border-t border-white/10 bg-[#0B0B0B]/95 backdrop-blur p-3 z-20">
         <div className="max-w-2xl mx-auto">
           {!walletConnected && questionCount > 0 && questionCount < FREE_QUESTION_LIMIT && (
-            <p className="text-center text-[11px] text-[#8C8C8C] mb-2">{FREE_QUESTION_LIMIT - questionCount} free question{FREE_QUESTION_LIMIT - questionCount === 1 ? '' : 's'} left</p>
+            <p className="text-center text-xs text-[#8C8C8C] mb-2">{FREE_QUESTION_LIMIT - questionCount} free question{FREE_QUESTION_LIMIT - questionCount === 1 ? '' : 's'} left</p>
           )}
           {gated && (
             <div className="text-center mb-2">
@@ -937,7 +978,7 @@ function App() {
               </button>
             </form>
           </div>
-          <div className="flex justify-center gap-3 mt-2 text-[11px] text-[#8C8C8C]">
+          <div className="flex justify-center gap-3 mt-2 text-xs text-[#8C8C8C]">
             <a href="/privacy.html" className="hover:text-white">Privacy</a>
             <a href="/terms.html" className="hover:text-white">Terms</a>
             <a href="/copyright.html" className="hover:text-white">Copyright</a>

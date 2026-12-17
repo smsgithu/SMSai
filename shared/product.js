@@ -7,6 +7,8 @@ export const NIGHT = '#0B0B0B';
 export const WHITE = '#FFFFFF';
 export const FINE_PRINT = '#8C8C8C';
 export const SOLANA_PURPLE = '#9945FF';
+// Text on #0B0B0B and #161616. Brand purple #9945FF is about 4.35:1 and 4.0:1 there.
+export const SOLANA_PURPLE_TEXT = '#A55CFF';
 export const SOLANA_GREEN = '#14F195';
 
 export const AVATARS = [

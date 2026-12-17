@@ -44,6 +44,7 @@ export default function CopyAnswer({ text }) {
       className="copy-answer"
       data-testid="copy-answer"
       data-copied={copied ? 'true' : 'false'}
+      aria-live="polite"
       aria-label={copied ? 'Copied' : 'Copy answer'}
       onClick={onCopy}
     >

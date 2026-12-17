@@ -1,0 +1,13 @@
+# SMSai
+
+> SMSai is an AI onboarding guide to Solana from Solana Made Simple (SMS).
+
+You get 5 free questions. After that, connect a wallet to keep asking. SMSai is available in web browsers and on the Solana Mobile Seeker dApp Store. It is education, not financial advice. Never share a seed phrase, private key, or password with SMSai.
+
+## Links
+
+- [SMSai](https://www.smsai.fun/): the guide
+- [Solana Made Simple](https://solanamadesimple.com): home base
+- [Privacy](https://www.smsai.fun/privacy.html)
+- [Terms](https://www.smsai.fun/terms.html)
+- [Copyright](https://www.smsai.fun/copyright.html)

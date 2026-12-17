@@ -123,7 +123,7 @@ export default function HelpModal({ onClose, walletAddress }) {
               />
             </label>
             {walletAddress && (
-              <p className="text-[11px] text-[#8C8C8C]">Your public wallet address is included so support can find the right profile. That address is not a secret.</p>
+              <p className="text-xs text-[#8C8C8C]">Your public wallet address is included so support can find the right profile. That address is not a secret.</p>
             )}
             {error && <p className="text-sm text-red-300">{error}</p>}
             <button
