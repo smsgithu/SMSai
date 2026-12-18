@@ -1,3 +1,5 @@
+import DiscordInviteLink from './DiscordInviteLink.jsx';
+
 export default function InfoModal({ onClose, onHelp }) {
   return (
     <div className="fixed inset-0 z-50 bg-black/75 flex items-end sm:items-center justify-center px-3 py-4" onClick={onClose}>
@@ -16,23 +18,23 @@ export default function InfoModal({ onClose, onHelp }) {
         <div className="space-y-4 text-sm text-white/85 leading-relaxed">
           <section>
             <h3 className="font-display text-white mb-1">What SMSai is</h3>
-            <p>SMSai is an AI guide to Solana from Solana Made Simple (SMS). It helps everyday people learn how Solana works, in simple words and without the jargon.</p>
+            <p>SMSai is an AI onboarding guide to Solana from Solana Made Simple (SMS). It helps people learn how Solana works, in simple words and without the jargon.</p>
           </section>
           <section>
             <h3 className="font-display text-white mb-1">How it works</h3>
-            <p>You can ask 5 questions with no wallet. After that, connect Phantom, Solflare, Backpack, or a Solana Mobile wallet (Seed Vault through the Mobile Wallet Adapter) to keep asking. A signed-in wallet also earns XP and can save chats.</p>
+            <p>You get 5 free questions with no wallet. After that, connect Phantom, Solflare, Backpack, or a Solana Mobile wallet (Seed Vault through the Mobile Wallet Adapter) to keep asking. A signed-in wallet also earns XP and can save chats.</p>
           </section>
           <section>
             <h3 className="font-display text-white mb-1">XP, profiles, and the leaderboard</h3>
-            <p>The first time a wallet signs in, it earns 20 XP. Each question you ask while signed in earns 5 XP. The server counts both. You pick a display name for your profile, and you can edit it later. A profile needs a connected wallet. The leaderboard lists the top 50 by XP and shows your display name. If you have not set one, it shows a shortened wallet address.</p>
+            <p>The first time a wallet signs in, it earns 20 XP. Each question you ask while signed in earns 5 XP. Those points are counted for you. You pick a display name for your profile, and you can edit it later. A profile needs a connected wallet. The leaderboard lists the top 50 by XP and shows your display name. If you have not set one, it shows a shortened wallet address.</p>
           </section>
           <section>
             <h3 className="font-display text-white mb-1">Quick start</h3>
-            <p>The chips on the home screen are the same starting points as before: wallets, seed phrases, DeFi and staking, memecoins, what makes Solana fast, NFTs, DEXs, validators, SPL tokens, staying safe, Jupiter, and staking rewards.</p>
+            <p>The home screen has questions to start with: wallets, seed phrases, DeFi and staking, memecoins, what makes Solana fast, NFTs, DEXs, validators, SPL tokens, staying safe, Jupiter, and staking rewards.</p>
           </section>
           <section>
             <h3 className="font-display text-white mb-1">Where it runs</h3>
-            <p>SMSai runs in the browser. It can also connect to Solana Mobile wallets, including Seed Vault, with the Mobile Wallet Adapter. We have not re-checked the official Solana dApp Store listing on a physical Seeker, so this page does not claim that listing is live.</p>
+            <p>SMSai is available in web browsers and on the Solana Mobile Seeker dApp Store. It can also connect to Solana Mobile wallets, including Seed Vault, with the Mobile Wallet Adapter.</p>
           </section>
           <section>
             <h3 className="font-display text-white mb-1">Stay safe</h3>
@@ -40,10 +42,13 @@ export default function InfoModal({ onClose, onHelp }) {
           </section>
           <section>
             <h3 className="font-display text-white mb-1">Get help</h3>
-            <p>Open Get Help, pick a topic, and describe what happened. If Discord is connected, a reply comes from Solana Made Simple on Discord. If help is not connected yet, the form says so and does not send your note.</p>
-            <button type="button" onClick={onHelp} className="mt-3 bg-gradient-to-r from-[#9945FF] to-[#14F195] text-[#0B0B0B] font-semibold rounded-xl px-4 py-2 text-sm">
-              Get Help
-            </button>
+            <p>Open Get Help, pick a topic, and describe what happened. Replies come from Solana Made Simple. Do not include a seed phrase, private key, or password.</p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <DiscordInviteLink />
+              <button type="button" onClick={onHelp} className="bg-gradient-to-r from-[#9945FF] to-[#14F195] text-[#0B0B0B] font-semibold rounded-xl px-4 py-2 text-sm">
+                Get Help
+              </button>
+            </div>
           </section>
         </div>
 

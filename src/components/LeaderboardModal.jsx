@@ -6,7 +6,7 @@ function RankIcon({ index }) {
   if (index === 0) return <Trophy className="w-4 h-4 text-[#14F195]" />;
   if (index === 1) return <Medal className="w-4 h-4 text-[#8C8C8C]" />;
   if (index === 2) return <Medal className="w-4 h-4 text-amber-600" />;
-  return <span className="text-xs text-[#9945FF] w-4 text-center font-mono">{index + 1}</span>;
+  return <span className="text-xs text-brand-purple w-4 text-center font-mono">{index + 1}</span>;
 }
 
 export default function LeaderboardModal({ rows, loading, error, walletAddress, onClose, onRefresh, onConnect }) {
@@ -54,13 +54,13 @@ export default function LeaderboardModal({ rows, loading, error, walletAddress, 
                   <RankIcon index={index} />
                   <AvatarBadge name={user.display_name} avatarId={user.avatar_id} address={user.wallet_address} size={28} />
                   <div className="min-w-0">
-                    <p className="text-white text-sm truncate">{label} {isYou && <span className="text-[#14F195] text-[10px]">you</span>}</p>
-                    {user.display_name && <p className="text-[#8C8C8C] text-[10px] font-mono">{shortenAddress(user.wallet_address)}</p>}
+                    <p className="text-white text-sm truncate">{label} {isYou && <span className="text-[#14F195] text-xs">you</span>}</p>
+                    {user.display_name && <p className="text-[#8C8C8C] text-xs font-mono">{shortenAddress(user.wallet_address)}</p>}
                   </div>
                 </div>
                 <div className="text-right shrink-0 pl-2">
                   <p className="text-[#14F195] text-sm font-semibold tabular-nums">{user.xp || 0} XP</p>
-                  <p className="text-[#8C8C8C] text-[10px] tabular-nums">{user.questions_asked || 0} Qs</p>
+                  <p className="text-[#8C8C8C] text-xs tabular-nums">{user.questions_asked || 0} Qs</p>
                 </div>
               </div>
             );

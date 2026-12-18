@@ -4,6 +4,10 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --sms-purple-text: #A55CFF;
+}
+
 body {
   margin: 0;
   background: #0B0B0B;
@@ -11,9 +15,14 @@ body {
   font-family: Inter, system-ui, sans-serif;
 }
 
+.text-brand-purple {
+  color: var(--sms-purple-text);
+}
+
 .wordmark {
   width: 180px;
   height: auto;
+  aspect-ratio: 660 / 269;
   display: block;
   background: transparent;
 }
@@ -66,7 +75,7 @@ body {
     linear-gradient(135deg, #9945ff, #14f195) border-box;
   color: rgba(255, 255, 255, 0.72);
   font-family: "Space Grotesk", Inter, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
   text-decoration: none;
@@ -108,7 +117,7 @@ body {
   max-width: 100%;
   color: #8c8c8c;
   font-family: Inter, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
 }
 
@@ -187,7 +196,7 @@ body {
 .share-sheet-label {
   margin: 12px 0 4px;
   color: #8c8c8c;
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -289,6 +298,7 @@ body {
   display: none;
   height: 34px;
   width: auto;
+  aspect-ratio: 660 / 269;
   background: transparent;
 }
 
@@ -320,7 +330,7 @@ body {
 
 .header-compact-btn-accent {
   border-color: rgba(153, 69, 255, 0.45);
-  color: #9945ff;
+  color: var(--sms-purple-text);
 }
 
 .header-compact-wallet {
@@ -409,7 +419,7 @@ body {
   background: transparent;
   color: rgba(255, 255, 255, 0.62);
   font-family: "Space Grotesk", Inter, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 1;
   white-space: nowrap;
@@ -437,5 +447,89 @@ body {
     min-height: 44px;
     padding-left: 0.9rem;
     padding-right: 0.9rem;
+  }
+}
+
+/* Tailwind preflight sets list-style: none, and @tailwindcss/typography is not loaded, so chat answers set their own markers. */
+.chat-markdown p {
+  margin: 0 0 0.5rem;
+}
+
+.chat-markdown p:last-child {
+  margin-bottom: 0;
+}
+
+.chat-markdown ul,
+.chat-markdown ol {
+  margin: 0.4rem 0 0.55rem;
+  padding-left: 1.3rem;
+}
+
+.chat-markdown ul {
+  list-style: disc outside;
+}
+
+.chat-markdown ol {
+  list-style: decimal outside;
+}
+
+.chat-markdown ul ul {
+  list-style-type: circle;
+}
+
+.chat-markdown ol ol {
+  list-style-type: lower-alpha;
+}
+
+.chat-markdown li {
+  margin: 0.2rem 0;
+}
+
+.chat-markdown li > ul,
+.chat-markdown li > ol {
+  margin: 0.15rem 0 0.25rem;
+}
+
+.chat-markdown-assistant a,
+.chat-markdown-assistant code {
+  color: #14F195;
+}
+
+.chat-markdown-user a,
+.chat-markdown-user strong {
+  color: #0B0B0B;
+}
+
+.social-link {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  color: #8C8C8C;
+  font-size: 12px;
+  line-height: 1;
+  text-decoration: none;
+}
+
+.social-link:hover,
+.social-link:focus-visible {
+  color: #ffffff;
+}
+
+.social-link:focus-visible {
+  outline: 2px solid #9945ff;
+  outline-offset: 2px;
+}
+
+@media (min-width: 640px) {
+  .social-link {
+    min-height: 32px;
+    min-width: 0;
+    padding: 0 0.35rem;
   }
 }
